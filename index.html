@@ -572,9 +572,9 @@
                 <button id="closeSafeUseModalBtn" type="button" class="app-icon-btn w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-300 hover:bg-white/10" aria-label="Close safe use note">✕</button>
             </div>
             <ul class="text-xs leading-relaxed space-y-2 app-muted text-slate-300 list-disc pl-4">
-                <li><strong>Public Links:</strong> Share links store your card inside the URL. Do not include sensitive info like addresses, IDs, or private phone numbers.</li>
+                <li><strong>Public Links:</strong> Shared cards are saved online, and anyone with the link can see them. Do not include sensitive info like addresses, IDs, or private phone numbers.</li>
                 <li><strong>Local Wallet Storage:</strong> Drafts and saved cards live in your browser's local storage. Use <strong>Export .json</strong> inside Wallet to back them up.</li>
-                <li><strong>Private Sharing:</strong> No external QR service is called; share links stay strictly on your device until you copy them.</li>
+                <li><strong>Private Sharing:</strong> No external QR service is called. Your card is uploaded when you tap Share.</li>
                 <li><strong>Self-Submitted Profiles:</strong> Cards are user-created and not official identity verification.</li>
             </ul>
         </div>
@@ -1821,24 +1821,33 @@
 
             shareBtn.addEventListener('click', async () => {
                 const packedJson = JSON.stringify(packCardForUrl(state));
-                const { token, compressed } = await compressJsonToBase64Url(packedJson);
                 const baseUrl = window.location.href.split('#')[0].split('?')[0];
-                const shareUrl = compressed
-                    ? `${baseUrl}#v=2&c=${token}`
-                    : `${baseUrl}#v=2r&c=${token}`;
+                let shareUrl = '';
+                let isShort = false;
+                try {
+                    const res = await fetch('/api/card', { method: 'POST', body: packedJson });
+                    if (!res.ok) throw new Error('Save failed');
+                    const { id } = await res.json();
+                    if (!id) throw new Error('No id');
+                    shareUrl = `${baseUrl}#s=${id}`;
+                    isShort = true;
+                } catch (_) {
+                    const { token, compressed } = await compressJsonToBase64Url(packedJson);
+                    shareUrl = `${baseUrl}#v=${compressed ? '2' : '2r'}&c=${token}`;
+                }
                 const len = shareUrl.length;
 
                 shareUrlInput.value = shareUrl;
-                shareLinkSizeBadge.textContent = len <= 2400
+                shareLinkSizeBadge.textContent = isShort
                     ? `Short link (${len} chars)`
-                    : len <= 8000
-                        ? `Medium link (${len} chars)`
-                        : `Large link (${len} chars — may clip in chat)`;
+                    : `Long link (${len} chars, may get cut in chat)`;
 
                 shareQrContainer.innerHTML = '';
                 const note = document.createElement('p');
                 note.className = 'text-xs app-muted text-slate-400 py-3 px-4 rounded-xl border border-white/10';
-                note.textContent = 'Offline-safe mode: no external QR request made. Copy the link above to share.';
+                note.textContent = isShort
+                    ? 'Card saved online. Copy the link above to share.'
+                    : 'Could not create a short link. Check your internet and the Cloudflare setup.';
                 shareQrContainer.appendChild(note);
 
                 // A link made from a local file or preview only works on this device
@@ -1940,7 +1949,16 @@
                 const cardEncoded = hashParams.get('card') || searchParams.get('card');
 
                 let sharedCard = null;
-                if (compactToken && (compactVersion === '2' || compactVersion === '2r')) {
+                const shortId = hashParams.get('s');
+                if (shortId) {
+                    try {
+                        const res = await fetch(`/api/card?id=${encodeURIComponent(shortId)}`);
+                        if (!res.ok) throw new Error('Not found');
+                        sharedCard = unpackCardFromUrl(await res.json());
+                    } catch (_) {
+                        showToast('Could not open this card link');
+                    }
+                } else if (compactToken && (compactVersion === '2' || compactVersion === '2r')) {
                     try {
                         const jsonStr = await decompressBase64UrlToJson(compactToken, compactVersion === '2');
                         sharedCard = unpackCardFromUrl(JSON.parse(jsonStr));

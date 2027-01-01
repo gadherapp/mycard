@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>GADHER — 3D Digital Profile Card</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --card-bg: linear-gradient(145deg, #162235 0%, #0d1522 60%, #1b283d 100%);
+            --card-accent: #f5d08a;
+            --card-accent-soft: rgba(245, 208, 138, 0.38);
+            --card-text: #f8fafc;
+            --card-muted: #94a3b8;
+            --card-stripe: linear-gradient(90deg, #0b111b, #23324a, #0b111b);
+            --card-barcode: rgba(245, 208, 138, 0.85);
+            --card-btn-bg: rgba(255, 255, 255, 0.12);
+            --card-btn-hover: rgba(245, 208, 138, 0.28);
+            --card-btn-hover-text: #fde68a;
+            --card-border: rgba(245, 208, 138, 0.32);
+            --shine-x: 20%;
+            --shine-y: 20%;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            min-height: 100dvh;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        body.mode-dark {
+            background-color: #090d16;
+            background-image: radial-gradient(circle at 50% 20%, rgba(30, 41, 59, 0.55) 0%, transparent 60%);
+            color: #f8fafc;
+        }
+
+        body.mode-light {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.92) 0%, transparent 65%);
+            color: #0f172a;
+        }
+
+        body.mode-light .app-surface {
+            background-color: rgba(255, 255, 255, 0.94) !important;
+            border-color: rgba(15, 23, 42, 0.12) !important;
+            color: #0f172a !important;
+        }
+        body.mode-light .app-panel {
+            background-color: #ffffff !important;
+            border-color: rgba(15, 23, 42, 0.12) !important;
+            color: #0f172a !important;
+        }
+        body.mode-light .app-input {
+            background-color: #f8fafc !important;
+            border-color: rgba(15, 23, 42, 0.16) !important;
+            color: #0f172a !important;
+        }
+        body.mode-light .app-muted {
+            color: #475569 !important;
+        }
+        body.mode-light .app-icon-btn {
+            background-color: rgba(15, 23, 42, 0.05) !important;
+            color: #334155 !important;
+            border-color: rgba(15, 23, 42, 0.12) !important;
+        }
+        body.mode-light .app-icon-btn:hover {
+            background-color: rgba(15, 23, 42, 0.1) !important;
+        }
+
+        .perspective-stage {
+            perspective: 1400px;
+        }
+
+        .profile-card-3d {
+            position: relative;
+            width: min(92vw, 390px);
+            aspect-ratio: 1.586 / 1;
+            transform-style: preserve-3d;
+            transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+            outline: none;
+            user-select: none;
+            touch-action: manipulation;
+            will-change: transform;
+        }
+
+        .profile-card-3d.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-tilt-layer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease-out;
+            will-change: transform;
+        }
+
+        .card-tilt-layer.is-tilting {
+            transition: none;
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 20px;
+            overflow: hidden;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--card-text);
+            box-shadow:
+                0 24px 50px -12px rgba(0, 0, 0, 0.48),
+                0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+        }
+
+        .card-front {
+            z-index: 2;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            z-index: 1;
+        }
+
+        .profile-card-3d:not(.is-flipped) .card-back {
+            pointer-events: none;
+        }
+        .profile-card-3d.is-flipped .card-front {
+            pointer-events: none;
+        }
+        .profile-card-3d.is-flipped .card-back {
+            z-index: 3;
+            pointer-events: auto;
+        }
+
+        .card-shine {
+            pointer-events: none;
+            background: radial-gradient(
+                circle at var(--shine-x) var(--shine-y),
+                rgba(255, 255, 255, 0.2) 0%,
+                rgba(255, 255, 255, 0.04) 35%,
+                transparent 65%
+            );
+        }
+
+        .social-chip {
+            position: relative;
+            z-index: 30;
+            pointer-events: auto;
+            background: var(--card-btn-bg);
+            color: var(--card-accent);
+            border: 1px solid var(--card-accent-soft);
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+        }
+        .social-chip:hover,
+        .social-chip:focus-visible {
+            background: var(--card-btn-hover);
+            color: var(--card-btn-hover-text);
+            transform: translateY(-1px);
+        }
+
+        .brand-font {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .barcode-strip {
+            height: 22px;
+            width: 118px;
+            opacity: 0.85;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--card-barcode) 0px,
+                var(--card-barcode) 2px,
+                transparent 2px,
+                transparent 4px,
+                var(--card-barcode) 4px,
+                var(--card-barcode) 5px,
+                transparent 5px,
+                transparent 8px,
+                var(--card-barcode) 8px,
+                var(--card-barcode) 11px,
+                transparent 11px,
+                transparent 13px
+            );
+        }
+
+        .tab-active {
+            background-color: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.5);
+        }
+
+        body.mode-light .tab-active {
+            background-color: rgba(245, 158, 11, 0.16);
+            color: #b45309;
+            border-color: rgba(217, 119, 6, 0.45);
+        }
+
+        /* Mobile: iOS and Android */
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        #profileCard, .social-chip, button {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        /* No press-and-hold "Copy link" menu on the card icons */
+        .social-chip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        #cardSocials { gap: 6px; }
+        #cardSocials .social-chip { width: 36px; height: 36px; flex: none; }
+        /* Many links: make room by shortening the bio */
+        #cardSocials.many-links .social-chip { width: 29px; height: 29px; }
+        #cardSocials.many-links { gap: 4px; }
+        .card-back.compact #cardBio { -webkit-line-clamp: 2; }
+        @media (max-width: 360px) {
+            .card-back .barcode-strip { height: 14px; }
+            .card-back > div:nth-of-type(2) { margin-top: 8px; height: 26px; }
+            .card-back > div:nth-of-type(3) { gap: 6px; padding-top: 4px; padding-bottom: 4px; }
+            .card-back > div:last-child { padding-bottom: 8px; }
+            #cardBio { -webkit-line-clamp: 2; }
+        }
+        /* Keep clear of notches and home bars */
+        #appHeader { top: env(safe-area-inset-top, 0px); }
+        #bottomNav { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+        #walletPreviewBanner { top: calc(4rem + env(safe-area-inset-top, 0px)); }
+        #editDrawer > div:last-child { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
+        /* iOS zooms the page when a field's text is under 16px */
+        @media (pointer: coarse) {
+            input, select, textarea { font-size: 16px !important; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .profile-card-3d,
+            .card-tilt-layer,
+            body,
+            .social-chip {
+                transition: none !important;
+            }
+        }
+
+        /* ===== Animations ===== */
+        .perspective-stage { animation: card-in .6s cubic-bezier(.22,1,.36,1) backwards; }
+        @keyframes card-in { from { opacity: 0; translate: 0 28px; scale: .94; } }
+        .profile-card-3d { transform: rotateY(var(--flip, 0deg)); }
+        .profile-card-3d.is-flipped { transform: rotateY(var(--flip, 180deg)); }
+        #profileCard { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+        button:active, .social-chip:active { scale: .92; }
+        .card-front::after {
+            content: ''; position: absolute; top: 0; bottom: 0; left: -50%; width: 35%;
+            background: linear-gradient(105deg, transparent, rgba(255,255,255,.18), transparent);
+            pointer-events: none; z-index: 25; animation: sweep 5s ease-in-out infinite;
+        }
+        @keyframes sweep { 0%, 65% { transform: translateX(0); } 100% { transform: translateX(480%); } }
+        #frontWatermarkPattern, #backWatermarkPattern { inset: -70px; width: auto; height: auto; animation: drift 30s linear infinite alternate; }
+        @keyframes drift { to { transform: translate(56px, 40px); } }
+        #cardStatusDot { animation: pulse-dot 2s ease-in-out infinite; }
+        @keyframes pulse-dot { 50% { opacity: .35; scale: 1.5; } }
+        #editDrawer:not(.hidden) { animation: slide-up .35s cubic-bezier(.22,1,.36,1); }
+        @keyframes slide-up { from { translate: 0 100%; } }
+        #walletModal:not(.hidden), #shareModal:not(.hidden), #safeUseModal:not(.hidden) { animation: fade-in .2s ease-out; }
+        #walletModal:not(.hidden) > div, #shareModal:not(.hidden) > div, #safeUseModal:not(.hidden) > div { animation: pop-in .25s cubic-bezier(.22,1,.36,1); }
+        @keyframes fade-in { from { opacity: 0; } }
+        @keyframes pop-in { from { scale: .92; translate: 0 12px; } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; }
+        }
+    </style>
+</head>
+<body class="mode-dark flex flex-col min-h-dvh">
+
+    <!-- TOP HEADER -->
+    <header id="appHeader" class="fixed top-0 inset-x-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-400 font-bold text-sm">
+                G
+            </div>
+            <div class="leading-tight">
+                <div class="text-sm font-bold tracking-[0.18em]">GADHER</div>
+                <div id="viewOnlyBadge" class="hidden text-[10px] tracking-wider uppercase text-amber-400">View-Only Card</div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="themeToggleBtn" type="button" title="Toggle Bright / Dark mode" aria-label="Toggle Bright or Dark mode"
+                class="app-icon-btn w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 hover:bg-white/10 transition">
+                <svg id="themeIconSun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <svg id="themeIconMoon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+
+            <button id="safeUseBtn" type="button" title="Safe Use Note" aria-label="Open Safe Use Note"
+                class="app-icon-btn w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 hover:bg-white/10 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 16v-4M12 8h.01"></path>
+                </svg>
+            </button>
+
+            <button id="shareBtn" type="button" title="Share Card Link" aria-label="Share Card Link"
+                class="app-icon-btn w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 hover:bg-white/10 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                    <polyline points="16 6 12 2 8 6"></polyline>
+                    <line x1="12" y1="2" x2="12" y2="15"></line>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- WALLET PREVIEW BANNER -->
+    <div id="walletPreviewBanner" class="hidden fixed top-16 inset-x-0 z-20 flex justify-center px-4 pt-2">
+        <div class="app-surface flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/90 border border-amber-400/30 text-xs shadow-lg backdrop-blur">
+            <span class="text-amber-400 font-medium">Previewing saved card</span>
+            <button id="clonePreviewToDraftBtn" type="button" class="underline font-semibold hover:text-amber-300">Clone to Draft</button>
+            <button id="exitWalletPreviewBtn" type="button" class="underline font-semibold hover:text-amber-300">Back to My Card</button>
+        </div>
+    </div>
+
+    <!-- CENTER STAGE -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 pt-20 pb-24">
+        <div class="perspective-stage">
+            <div id="profileCard" class="profile-card-3d" tabindex="0" role="button" aria-pressed="false" aria-label="Tap or press Enter to flip profile card">
+                <div id="cardTiltLayer" class="card-tilt-layer">
+
+                    <!-- FRONT FACE -->
+                    <div class="card-face card-front p-5 sm:p-6 flex flex-col justify-between">
+                        <div id="frontWatermarkPattern" class="hidden absolute inset-0 w-full h-full pointer-events-none select-none z-0" style="opacity: 0.15;"></div>
+                        <div class="card-shine absolute inset-0 z-0"></div>
+
+                        <div class="relative z-10 flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl overflow-hidden shrink-0 border-2 shadow-lg" style="border-color: var(--card-accent-soft);">
+                                    <img id="cardPhoto" src="" alt="Profile Photo" decoding="async" class="w-full h-full object-cover object-top">
+                                </div>
+                                <div class="min-w-0">
+                                    <h1 id="cardName" class="brand-font text-lg sm:text-xl font-bold tracking-wide truncate" style="color: var(--card-text);">gadher.app</h1>
+                                    <p id="cardMemberId" class="text-[11px] sm:text-xs font-mono tracking-widest mt-0.5 truncate" style="color: var(--card-accent);">#012-2026-Z</p>
+                                </div>
+                            </div>
+
+                            <svg class="w-6 h-6 shrink-0 mt-1" style="color: var(--card-accent); opacity: 0.78;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <path d="M8.5 16.5a5 5 0 0 1 0-9"></path>
+                                <path d="M12 19a8.5 8.5 0 0 1 0-14"></path>
+                                <path d="M15.5 21.5a12 12 0 0 1 0-19"></path>
+                            </svg>
+                        </div>
+
+                        <div class="relative z-10 flex items-end justify-between gap-2 pt-3 border-t border-white/10">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span id="cardStatusDot" class="w-2 h-2 rounded-full shrink-0" style="background: var(--card-accent);"></span>
+                                <span id="cardStatus" class="text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] uppercase truncate" style="color: var(--card-muted);">ACTIVE • 2026</span>
+                            </div>
+                            <span class="text-[10px] tracking-wider uppercase shrink-0" style="color: var(--card-muted); opacity: 0.85;">Tap to Flip ↻</span>
+                        </div>
+                    </div>
+
+                    <!-- BACK FACE -->
+                    <div class="card-face card-back flex flex-col justify-between">
+                        <div id="backWatermarkPattern" class="hidden absolute inset-0 w-full h-full pointer-events-none select-none z-0" style="opacity: 0.15;"></div>
+                        <div class="card-shine absolute inset-0 z-0"></div>
+
+                        <div class="relative z-10 w-full h-9 sm:h-11 mt-4" style="background: var(--card-stripe); opacity: 0.92;"></div>
+
+                        <div class="relative z-20 px-5 sm:px-6 flex-1 flex flex-col justify-center gap-3 py-2">
+                            <p id="cardBio" class="text-[11px] sm:text-xs leading-relaxed line-clamp-3" style="color: var(--card-text); opacity: 0.9;">
+                                Giving you a free platform to make your digital identity share to world!!
+                            </p>
+                            <div id="cardSocials" class="relative z-30 flex items-center flex-wrap gap-2"></div>
+                        </div>
+
+                        <div class="relative z-10 px-5 sm:px-6 pb-4 flex items-center justify-between gap-2">
+                            <div class="barcode-strip rounded-sm"></div>
+                            <span id="cardBackMemberId" class="text-[10px] font-mono tracking-widest" style="color: var(--card-muted);">#012-2026-Z</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW-ONLY ACTIONS -->
+        <div id="viewOnlyActions" class="hidden mt-8 flex flex-wrap items-center justify-center gap-3">
+            <button id="saveToWalletBtn" type="button" class="px-5 py-2.5 rounded-full bg-amber-400 text-slate-950 font-semibold text-sm hover:bg-amber-300 transition shadow-lg">
+                <span id="saveToWalletLabel">Save to My Wallet</span>
+            </button>
+            <button id="createOwnBtn" type="button" class="app-icon-btn px-5 py-2.5 rounded-full bg-white/10 border border-white/15 font-medium text-sm hover:bg-white/15 transition">
+                Create Your Own Card
+            </button>
+        </div>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="bottomNav" class="fixed bottom-4 inset-x-0 z-30 flex justify-center px-4 pointer-events-none" aria-label="Primary navigation">
+        <div class="app-surface pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-slate-900/90 border border-white/10 shadow-2xl backdrop-blur-md">
+            <button id="navMyCardBtn" type="button" class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+                <span>My Card</span>
+            </button>
+
+            <button id="navWalletBtn" type="button" class="relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-slate-300 hover:bg-white/5 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5z"></path>
+                    <path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"></path>
+                </svg>
+                <span>Wallet</span>
+                <span id="walletCountBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+
+            <button id="navEditBtn" type="button" class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-slate-300 hover:bg-white/5 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+                <span>Edit</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 3-TAB EDIT DRAWER -->
+    <div id="editDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-sm"></div>
+    <aside id="editDrawer" role="dialog" aria-modal="true" aria-labelledby="editDrawerTitle" class="app-panel hidden fixed bottom-0 inset-x-0 z-50 max-w-lg mx-auto rounded-t-3xl bg-slate-900 border border-white/10 shadow-2xl max-h-[82dvh] flex flex-col">
+        <div class="px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between">
+            <h2 id="editDrawerTitle" class="text-sm font-bold tracking-wide">Customize Card</h2>
+            <div class="flex items-center gap-1.5">
+                <button id="resetDraftBtn" type="button" class="app-icon-btn px-2.5 py-1 rounded-full bg-white/5 text-[11px] text-slate-300 hover:bg-white/10">Reset</button>
+                <button id="closeEditDrawerBtn" type="button" class="app-icon-btn w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-300 hover:bg-white/10" aria-label="Close editor">✕</button>
+            </div>
+        </div>
+
+        <div class="px-5 pt-3 flex gap-2" role="tablist">
+            <button type="button" role="tab" aria-selected="true" data-tab="info" class="drawer-tab tab-active flex-1 py-2 rounded-xl border border-white/10 text-xs font-semibold transition">Info</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="look" class="drawer-tab flex-1 py-2 rounded-xl border border-white/10 text-xs font-semibold text-slate-400 transition">Look</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="links" class="drawer-tab flex-1 py-2 rounded-xl border border-white/10 text-xs font-semibold text-slate-400 transition">Links</button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4">
+            <div id="tabPanel-info" class="space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="nameInput" class="block text-xs font-medium app-muted text-slate-300 mb-1">Display Name</label>
+                        <input id="nameInput" type="text" maxlength="30" class="app-input w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="memberIdInput" class="block text-xs font-medium app-muted text-slate-300 mb-1">Member ID</label>
+                        <input id="memberIdInput" type="text" maxlength="20" class="app-input w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm font-mono focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="statusInput" class="block text-xs font-medium app-muted text-slate-300 mb-1">Status Badge</label>
+                    <input id="statusInput" type="text" maxlength="28" placeholder="ACTIVE • 2026" class="app-input w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div>
+                    <label for="bioInput" class="block text-xs font-medium app-muted text-slate-300 mb-1">Short Bio (Back Face)</label>
+                    <textarea id="bioInput" rows="3" maxlength="160" class="app-input w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm focus:outline-none focus:border-amber-400 resize-none"></textarea>
+                </div>
+
+                <div class="pt-1 border-t border-white/10">
+                    <label class="block text-xs font-medium app-muted text-slate-300 mb-2">Profile Photo (Auto-compressed for short links)</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-semibold hover:bg-amber-400/25 transition">
+                            Upload Photo
+                            <input id="photoInput" type="file" accept="image/*" class="hidden">
+                        </label>
+                        <select id="photoFocusSelect" class="app-input px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-xs focus:outline-none">
+                            <option value="object-top">Focus: Top</option>
+                            <option value="object-center">Focus: Center</option>
+                        </select>
+                        <button id="clearPhotoBtn" type="button" class="app-icon-btn px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 hover:bg-white/10">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tabPanel-look" class="hidden space-y-4">
+                <div>
+                    <label class="block text-xs font-medium app-muted text-slate-300 mb-2">Card Theme</label>
+                    <div class="grid grid-cols-5 gap-2">
+                        <button type="button" data-theme="gold" class="theme-btn h-11 rounded-xl border border-amber-400/70 transition" style="background: linear-gradient(135deg,#162235,#0d1522);" title="Midnight Gold"></button>
+                        <button type="button" data-theme="emerald" class="theme-btn h-11 rounded-xl border border-white/10 transition" style="background: linear-gradient(135deg,#0f352b,#071c17);" title="Emerald"></button>
+                        <button type="button" data-theme="royal" class="theme-btn h-11 rounded-xl border border-white/10 transition" style="background: linear-gradient(135deg,#241c49,#100d24);" title="Royal Indigo"></button>
+                        <button type="button" data-theme="crimson" class="theme-btn h-11 rounded-xl border border-white/10 transition" style="background: linear-gradient(135deg,#3f131b,#1d090d);" title="Crimson"></button>
+                        <button type="button" data-theme="arctic" class="theme-btn h-11 rounded-xl border border-white/10 transition" style="background: linear-gradient(135deg,#f8fafc,#cbd5e1);" title="Arctic Silver"></button>
+                    </div>
+                </div>
+
+                <div class="space-y-3 pt-2 border-t border-white/10">
+                    <div>
+                        <label class="block text-xs font-medium app-muted text-slate-300 mb-2">Card Pattern (10 Built-In Presets)</label>
+                        <div id="watermarkPresetGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs app-muted text-slate-400 mb-1.5">
+                            <label for="watermarkOpacityInput">Pattern Opacity</label>
+                            <span id="watermarkOpacityValue">15%</span>
+                        </div>
+                        <input id="watermarkOpacityInput" type="range" min="5" max="45" value="15" class="w-full accent-amber-400">
+                    </div>
+                </div>
+            </div>
+
+            <div id="tabPanel-links" class="hidden space-y-3">
+                <div id="socialEditorList" class="space-y-2.5"></div>
+                <button id="addSocialBtn" type="button" class="w-full py-2.5 rounded-xl border border-dashed border-amber-400/40 text-amber-300 text-xs font-semibold hover:bg-amber-400/10 transition">
+                    + Add Social Link
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- WALLET MODAL -->
+    <div id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="app-panel w-full max-w-md rounded-3xl bg-slate-900 border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[82dvh]">
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <h2 id="walletModalTitle" class="text-sm font-bold tracking-wide">My Card Wallet</h2>
+                <button id="closeWalletModalBtn" type="button" class="app-icon-btn w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-300 hover:bg-white/10" aria-label="Close wallet">✕</button>
+            </div>
+
+            <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                <input id="walletSearchInput" type="search" placeholder="Search by name or ID..." class="app-input w-full px-3.5 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm focus:outline-none focus:border-amber-400">
+                <div id="walletListContainer" class="space-y-2.5"></div>
+            </div>
+
+            <div class="px-4 py-3 border-t border-white/10 flex items-center justify-between gap-2">
+                <button id="exportWalletBtn" type="button" class="app-icon-btn flex-1 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium hover:bg-white/10">Export .json</button>
+                <label class="app-icon-btn flex-1 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-center cursor-pointer hover:bg-white/10">
+                    Import .json
+                    <input id="importWalletInput" type="file" accept="application/json" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHARE MODAL -->
+    <div id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="app-panel w-full max-w-sm rounded-3xl bg-slate-900 border border-white/10 shadow-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 id="shareModalTitle" class="text-sm font-bold tracking-wide">Share Card Link</h2>
+                <button id="closeShareModalBtn" type="button" class="app-icon-btn w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-300 hover:bg-white/10" aria-label="Close share modal">✕</button>
+            </div>
+
+            <div class="text-center space-y-2">
+                <div id="shareLinkSizeBadge" class="inline-block px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 text-xs font-semibold">Short link</div>
+                <div id="shareQrContainer" class="flex justify-center p-2"></div>
+            </div>
+
+            <div class="flex gap-2">
+                <input id="shareUrlInput" type="text" readonly class="app-input flex-1 px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-xs font-mono">
+                <button id="copyShareUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300 transition">Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAFE USE NOTE MODAL -->
+    <div id="safeUseModal" role="dialog" aria-modal="true" aria-labelledby="safeUseModalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="app-panel w-full max-w-md rounded-3xl bg-slate-900 border border-white/10 shadow-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 id="safeUseModalTitle" class="text-sm font-bold tracking-wide">Safe Use Note</h2>
+                <button id="closeSafeUseModalBtn" type="button" class="app-icon-btn w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-300 hover:bg-white/10" aria-label="Close safe use note">✕</button>
+            </div>
+            <ul class="text-xs leading-relaxed space-y-2 app-muted text-slate-300 list-disc pl-4">
+                <li><strong>Public Links:</strong> Shared cards are saved online, and anyone with the link can see them. Do not include sensitive info like addresses, IDs, or private phone numbers.</li>
+                <li><strong>Local Wallet Storage:</strong> Drafts and saved cards live in your browser's local storage. Use <strong>Export .json</strong> inside Wallet to back them up.</li>
+                <li><strong>Private Sharing:</strong> No external QR service is called. Your card is uploaded when you tap Share.</li>
+                <li><strong>Self-Submitted Profiles:</strong> Cards are user-created and not official identity verification.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="shareToast" aria-live="polite" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 border border-amber-400/40 text-amber-200 text-xs font-semibold shadow-xl"></div>
+
+    <script>
+        (() => {
+            const STORAGE_KEY = 'personal_profile_card_draft_v1';
+            const WALLET_KEY = 'personal_profile_card_wallet_v1';
+            const APP_MODE_KEY = 'gadher_app_mode_v1';
+
+            const THEMES = {
+                gold: {
+                    '--card-bg': 'linear-gradient(145deg, #162235 0%, #0d1522 60%, #1b283d 100%)',
+                    '--card-accent': '#f5d08a',
+                    '--card-accent-soft': 'rgba(245, 208, 138, 0.38)',
+                    '--card-text': '#f8fafc',
+                    '--card-muted': '#94a3b8',
+                    '--card-stripe': 'linear-gradient(90deg, #0b111b, #23324a, #0b111b)',
+                    '--card-barcode': 'rgba(245, 208, 138, 0.85)',
+                    '--card-btn-bg': 'rgba(255, 255, 255, 0.12)',
+                    '--card-btn-hover': 'rgba(245, 208, 138, 0.28)',
+                    '--card-btn-hover-text': '#fde68a',
+                    '--card-border': 'rgba(245, 208, 138, 0.32)',
+                    swatch: '#f5d08a',
+                    photoBg: '#162235'
+                },
+                emerald: {
+                    '--card-bg': 'linear-gradient(145deg, #0f352b 0%, #071c17 65%, #124236 100%)',
+                    '--card-accent': '#6ee7b7',
+                    '--card-accent-soft': 'rgba(110, 231, 183, 0.36)',
+                    '--card-text': '#ecfdf5',
+                    '--card-muted': '#a7f3d0',
+                    '--card-stripe': 'linear-gradient(90deg, #042f2e, #115e59, #042f2e)',
+                    '--card-barcode': 'rgba(110, 231, 183, 0.85)',
+                    '--card-btn-bg': 'rgba(255, 255, 255, 0.12)',
+                    '--card-btn-hover': 'rgba(110, 231, 183, 0.28)',
+                    '--card-btn-hover-text': '#a7f3d0',
+                    '--card-border': 'rgba(110, 231, 183, 0.3)',
+                    swatch: '#6ee7b7',
+                    photoBg: '#0f352b'
+                },
+                royal: {
+                    '--card-bg': 'linear-gradient(145deg, #241c49 0%, #100d24 65%, #2f2561 100%)',
+                    '--card-accent': '#c4b5fd',
+                    '--card-accent-soft': 'rgba(196, 181, 253, 0.38)',
+                    '--card-text': '#f5f3ff',
+                    '--card-muted': '#c4b5fd',
+                    '--card-stripe': 'linear-gradient(90deg, #1e1b4b, #3730a3, #1e1b4b)',
+                    '--card-barcode': 'rgba(196, 181, 253, 0.85)',
+                    '--card-btn-bg': 'rgba(255, 255, 255, 0.12)',
+                    '--card-btn-hover': 'rgba(196, 181, 253, 0.28)',
+                    '--card-btn-hover-text': '#ddd6fe',
+                    '--card-border': 'rgba(196, 181, 253, 0.32)',
+                    swatch: '#c4b5fd',
+                    photoBg: '#241c49'
+                },
+                crimson: {
+                    '--card-bg': 'linear-gradient(145deg, #3f131b 0%, #1d090d 65%, #4d1923 100%)',
+                    '--card-accent': '#fda4af',
+                    '--card-accent-soft': 'rgba(253, 164, 175, 0.36)',
+                    '--card-text': '#fff1f2',
+                    '--card-muted': '#fecdd3',
+                    '--card-stripe': 'linear-gradient(90deg, #4c0519, #881337, #4c0519)',
+                    '--card-barcode': 'rgba(253, 164, 175, 0.85)',
+                    '--card-btn-bg': 'rgba(255, 255, 255, 0.12)',
+                    '--card-btn-hover': 'rgba(253, 164, 175, 0.28)',
+                    '--card-btn-hover-text': '#fecdd3',
+                    '--card-border': 'rgba(253, 164, 175, 0.32)',
+                    swatch: '#fda4af',
+                    photoBg: '#3f131b'
+                },
+                arctic: {
+                    '--card-bg': 'linear-gradient(145deg, #ffffff 0%, #e2e8f0 65%, #f8fafc 100%)',
+                    '--card-accent': '#0f172a',
+                    '--card-accent-soft': 'rgba(15, 23, 42, 0.2)',
+                    '--card-text': '#0f172a',
+                    '--card-muted': '#475569',
+                    '--card-stripe': 'linear-gradient(90deg, #334155, #64748b, #334155)',
+                    '--card-barcode': 'rgba(15, 23, 42, 0.78)',
+                    '--card-btn-bg': 'rgba(15, 23, 42, 0.08)',
+                    '--card-btn-hover': 'rgba(15, 23, 42, 0.18)',
+                    '--card-btn-hover-text': '#0f172a',
+                    '--card-border': 'rgba(15, 23, 42, 0.14)',
+                    swatch: '#94a3b8',
+                    photoBg: '#e2e8f0'
+                }
+            };
+
+            const PLATFORMS = {
+                whatsapp: {
+                    label: 'WhatsApp',
+                    placeholder: '+91 98765 43210 or wa.me/...',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path><path d="M9.5 9.5c.3 1.2 1.2 2.7 2.5 3.6 1.2.9 2.3 1.1 2.8 1l.7-.7a.7.7 0 0 0-.1-1.1l-1.1-.7a.7.7 0 0 0-.9.1l-.4.4a6.5 6.5 0 0 1-2.1-2.1l.4-.4a.7.7 0 0 0 .1-.9l-.7-1.1a.7.7 0 0 0-1.1-.1l-.6.6c-.2.3-.2.9-.1 1.4z" fill="currentColor" stroke="none"></path></svg>'
+                },
+                instagram: {
+                    label: 'Instagram',
+                    placeholder: '@username or instagram.com/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>'
+                },
+                telegram: {
+                    label: 'Telegram',
+                    placeholder: '@username or t.me/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4Z"></path></svg>'
+                },
+                phone: {
+                    label: 'Phone / Call',
+                    placeholder: '+91 98765 43210',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>'
+                },
+                x: {
+                    label: 'X / Twitter',
+                    placeholder: '@handle or x.com/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'
+                },
+                linkedin: {
+                    label: 'LinkedIn',
+                    placeholder: '@handle or linkedin.com/in/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>'
+                },
+                github: {
+                    label: 'GitHub',
+                    placeholder: '@username or github.com/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>'
+                },
+                youtube: {
+                    label: 'YouTube',
+                    placeholder: '@channel or youtube.com/@you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>'
+                },
+                facebook: {
+                    label: 'Facebook',
+                    placeholder: 'facebook.com/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>'
+                },
+                threads: {
+                    label: 'Threads',
+                    placeholder: '@username or threads.net/@you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>'
+                },
+                snapchat: {
+                    label: 'Snapchat',
+                    placeholder: '@username or snapchat.com/add/you',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-2.8 0-5 2.2-5 5v2.5c0 .4-.6.6-.9.8-.5.2-.9.6-.7 1.1.2.4.8.6 1.3.7.2.9-.7 2.2-2.2 2.9-.5.2-.6.8-.2 1.2.6.5 1.7.7 2.7.9.3.1.4.4.5.8.1.4.5.6 1 .5 1-.2 2-.2 3.5-.2s2.5 0 3.5.2c.5.1.9-.1 1-.5.1-.4.2-.7.5-.8 1-.2 2.1-.4 2.7-.9.4-.4.3-1-.2-1.2-1.5-.7-2.4-2-2.2-2.9.5-.1 1.1-.3 1.3-.7.2-.5-.2-.9-.7-1.1-.3-.2-.9-.4-.9-.8V8c0-2.8-2.2-5-5-5z"></path></svg>'
+                },
+                discord: {
+                    label: 'Discord',
+                    placeholder: 'discord.gg/invite or URL',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1.2" fill="currentColor"></circle><circle cx="15" cy="12" r="1.2" fill="currentColor"></circle><path d="M7.5 7.5c3.5-1 5.5-1 9 0 1.5 2 2.5 5 2.5 8-1.5 1.5-3.2 2.2-4.8 2.5l-.8-1.5c-.9.2-1.9.2-2.8 0L9.8 18c-1.6-.3-3.3-1-4.8-2.5 0-3 1-6 2.5-8z"></path></svg>'
+                },
+                spotify: {
+                    label: 'Spotify',
+                    placeholder: 'open.spotify.com/...',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 15c2.5-1 5.5-1 8 .5"></path><path d="M7 11.8c3.2-1.2 7.2-1.1 10.2.8"></path><path d="M6.5 8.6c3.8-1.3 8.4-1 11.8 1"></path></svg>'
+                },
+                website: {
+                    label: 'Website',
+                    placeholder: 'yoursite.com',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>'
+                },
+                email: {
+                    label: 'Email',
+                    placeholder: 'you@example.com',
+                    svg: '<svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>'
+                }
+            };
+
+            const WATERMARK_PRESETS = {
+                none: { label: 'None', css: () => 'none' },
+                grid: { label: 'Fine Grid', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M24 0H0v24' fill='none' stroke='${c}' stroke-width='0.7'/></svg>`)}")` },
+                topo: { label: 'Topo', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><path d='M0 20c16-8 32 8 64 0M0 44c20 10 40-10 64 0M0 58c18-6 36 6 64-2' fill='none' stroke='${c}' stroke-width='0.9'/></svg>`)}")` },
+                pinstripe: { label: 'Pinstripe', css: (c) => `repeating-linear-gradient(-45deg, ${c} 0px, ${c} 1px, transparent 1px, transparent 10px)` },
+                dots: { label: 'Dot Matrix', css: (c) => `radial-gradient(${c} 1.1px, transparent 1.1px)` },
+                guilloche: { label: 'Guilloché', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><circle cx='24' cy='24' r='18' fill='none' stroke='${c}' stroke-width='0.6'/><circle cx='24' cy='24' r='11' fill='none' stroke='${c}' stroke-width='0.6'/><circle cx='0' cy='0' r='18' fill='none' stroke='${c}' stroke-width='0.5'/><circle cx='48' cy='48' r='18' fill='none' stroke='${c}' stroke-width='0.5'/></svg>`)}")` },
+                hex: { label: 'Micro Hex', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'><path d='M14 0l14 8v16l-14 8L0 24V8zM14 32l14 8v8H0v-8z' fill='none' stroke='${c}' stroke-width='0.65'/></svg>`)}")` },
+                starburst: { label: 'Starburst', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path d='M30 0v60M0 30h60M8.8 8.8l42.4 42.4M51.2 8.8L8.8 51.2' fill='none' stroke='${c}' stroke-width='0.55'/></svg>`)}")` },
+                circuit: { label: 'Circuit', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path d='M0 12h16l6 6h14M12 48V30l8-8h18' fill='none' stroke='${c}' stroke-width='0.8'/><circle cx='36' cy='18' r='2' fill='${c}'/><circle cx='38' cy='22' r='2' fill='${c}'/></svg>`)}")` },
+                carbon: { label: 'Carbon', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><rect x='0' y='0' width='6' height='3' fill='${c}' opacity='0.6'/><rect x='6' y='6' width='6' height='3' fill='${c}' opacity='0.6'/><rect x='3' y='3' width='6' height='3' fill='${c}' opacity='0.3'/></svg>`)}")` },
+                waves: { label: 'Waves', css: (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20'><path d='M0 10c10-8 10 8 20 0s10-8 20 0' fill='none' stroke='${c}' stroke-width='0.8'/></svg>`)}")` }
+            };
+
+            const DEFAULT_AVATAR_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADIBAMAAABfdrOtAAAAMFBMVEX/2BT+0RX7zBX6zBX5zBX4yxX3yRXGpBlJQyMWHCcTGicSGCcRGCcQGCcKEygCDCgX5JVuAAAKEUlEQVR42u2bfVQU1xXA78wICgZ2ZhGFALvLbpUqLCAabc3xq0FN4gE11RqjkUI9SLVptVpD2tNqj0mqHGNiTrTRY8VjI9aPqC0RP4L1ozE1VqO7qxiNxWXXTxBmdlFRYff1j7ozs7M7X8tyek7P8NfuLDO/d++7975773uDnYWe/8NBg2gQDaJBNIgG0SAaRINoEA2iQTSIBvl/h/RSewMNAFRPQtB1hhxOAtQjDDf1DMTv7DcDmF0AMIOC1qN4puI7MaUdCdQ4cGhzNWJoAKAwst9P2uqTyChD/I6yr47RmxigAIAGrJyilrWcyIyqulpj5qxqXaOfSD6deHTken86a+6fCqIoSeuIx2ur9NPpRvaKmWrZN9+ydI85apK0jth55YMf+c/xLjUCXn74tn/Z5oIoQVpH7Dx9YN7Xwlk6N6Lvb5l3P1UwL0S5/JwnHj5dN+ZyGL9smfBxxxsHU6IQVtCluNN1o51h8fbX1/ymxBkFddlnV4owAJC95L3k2e5uW5cvv3L7aPHBYtaaj/uau6ku/8O1H0kwAF2c9dX0C92UxDVq8CvSzyCaZ61wdMu6fGNWJF+WMQzrVh2d0h1JHHeWW2VNI7f3hyfJyCXxFW7LvyMLuXcy7rnHkUviaNqQoSAkWP76YL8pUogvL6HYqQCC5Rgn45FCHE2n2kJs3gT+EDBhkxRFCuLLe2ZK8PPwoejeceg1nmwVcKzGOZ7III6mS43Buu/chyVPhc5qSJ4WjCFsN5oigvhzFzL8J+HWLf1LKYwExNDN1YOsQRRrXkJ+JAHyxtlavmkR2dsqqXISMQAUbBx0ZXvJed6vtw657JFAyJNFvICCP1vz9nzdbg9FAmKYiZkbqXWlvJ8ZVKsj1UN8o17kOTueU7dy6edeCwAA6OFa/czHvT7g2bfvJVdGBJCGQ8XXuW85Nat+vrkgKfBVrz/zcGVnDV+dTIJ6daFRdsSzq+1/WFgdlDMkUTWr4CZnfZ7OsR7V64nfsJ5TBn51yS/+JrAePOdgRT3vGk2qX7RuVRXxlNXnna0hHo2n9f7Vn7tXn+QyPOs9MHNPGC/Ary5ZwLvMqHZGX14iZ1vWVJG1z/6S0coGFqtJrSQPtug4QXYMFFFLziNOFFK9JI4m9wVOkEViWY9zsu6/ouBNqwykSknQy03swIiDA/8hdrvh9FNRMO9sUq0k/CkxpKwQT99cdxZZAQDPlpgSMUl4U4J7B9WKW2faKwuGmUCfu8OofmXkTQlh90ilVa67P00ed9ZdNcelOluJsz0JZCk5kxmpfCdhLJl0IO+HlUdItZL4czMMAW01rUqULKfbJmxkYhZvyVetLl+uzqpMWwDQODyzdW+B+tLhfjU772mTZBhgvnYWL4ggdnmbx7Cf9bKZl95siqQIYti5Jup22nuoS2TFWH/HUA91ifwGW2CVSyt0Q89IgsgvAh91ycd7CMJT0Rco1MkQHS6q07Q6deFMwIIJ9+sh6Webe9q9MBXecN1RPakC4j3DCZUYMmEDx1XHTgmV/ghT3uJSAfG0jHEGZgcT/ngp7jyNfRNmIpm3skSK7fB+wk5E+nBhMkXPqlxHojCTQgFdsWGvSTGEe4Qu+YTgNmJ1zTwGC6N8Gqi/UItdiiGkjVM1E5IhF30tZkUT1/5Subp4Ti4c8q1DJaIM+PesT8JWKeH9hDMBAQVlM34Jr2s/XKzUGdEQj1gOhQzrpZog7mM6xR7Pjh4/JahskHS4RKQjsqZa8Gq2XyfZU0o46ew+BKOlf8/BoiCJ7CAgCpDIVjCVkIRST9Qh/gwm2JgRFi1JMM5wMwQPxT2zpTKTEJNXpC5SUKRhdUYySokEJl6dZ7+qK3KqtQxcOtSHRkjvArd4dx7zFJGKQz3ZHgiQzXkegdYrX/37C0L74GQjXYpXRnYVcf3z9wKbTb88afh7goBGmKRTwfDrSbL9af5AMMJYhcdX3O0nuPbY7pR0+bAQYyqTKOoYxJGBbwqmcF1Asq6pjGKILz+gI2T8JKRytnTtFoRm9slGyqNcXezw/aM8zpAFFTcLMufPAgmgrr/NpHj55XkHLet8SPcZSLclwkM8xYEBXdpULAd5wJVlNkQqhzSwIQijZaN7U3NgHPgto0l5FOaKap9xvUw5h0azaQfGFKkI9cb+JwMfR8ktIP709dJeIlrHW9kSG3d4pYtG7zfLAzW/4btlHhWLFm9IOjcjPSVXWdPQxZ5Q0/Z4hAfCF3re0yG1meQrLO0IfP529ABSeemAfcmtcDcPNUm1C25yO8KEW6SLI6IuXQxbjzL+7U6pRYrTFmA6Va0o3syD1TDHK64trgsDhiGljKpsxcNZfMNqs7goDVWcILp+x1VJAg5bO5u+W8V3rPibRbirDqmDuBr2s3eI71ihi7xdL/GmlRiEPylgNS4I3/xoLObteuWmT1HXHgTo0xzHzmLrp1m3w/mK77nf9b3NfosdjEh1aWpQFuebdWVumLlHDTs/4noJxMGFJlX9LgDIedHI6auhdsBrDuEwkeO1irlccZc2TDT8iKoLUff6sHeh/A0DCu2CRMg25629Hdx3Q7YzRS0EO4WecHvL3h9c6D3Bxqf4L5asqZrIDZ6o3yea8YvvMwbZFxBPvpf1xhZzAIMaYyav/XUZrxLOTSnzqFYXoLjmVE4UFHMi5drPEo49wvoAom+1Fz777sp5vI1G/GHB7RT1koD7cjW/D2U501E6qJTuOg7E0Mwn77esDTougzsk2scSEF+ewco3mKS++8spKnkq9K1m2ja1lwW1P6Q2gmQ2mN1B7Qc8fzfTfxoJiNmEzfAFOQ5hu3+CjAjizzAKDkhYyH9dZwCjCnWCLo41tdQLEUFQv3Xtwk4KnkkCoq8Lzcf2R6ldA8mTBc7JutGMkqLQmrpYYvtE+rRHIh3bRStgEPVz70ilzNKnPZzPp091ypfpaYMlBZGBoBv29fJnSjJrH+4zQaTqAqxr9pX023LKOrvyfmp3eitJO0ZKbiQBAD5k/kK8ew2c7JnLa6XLoJwdWdvICDoS/EEcXdb2pdQ/mLevfllu90O2FZVZUxFvEf/Z8vmShQ7oLgRyek/aJUqxHKl4R05ZSg724VcrYPVEX1h3GbarYv6efHlnlT8HGX+uHLY9yAqNL3je5kUz2/UQDQhQp8ohvn58xyOBqp7ZtWxkPAHRgQB1av7dtA29vt+bkwazZNZeXvJmfGfETbVQO90983Hslc3fGY+YRgAwY2TXXs+ypKW7LYpuV3oouTV2bBV9dyv29Aw3E1OWOXKMwuPCyo9X+23TEzbTDL0LA5iBUeSAkm/tSk9xY8rfKm/EXyA7q2kAoGJ/jK4dNytueWJqXl1vcyaNw0kA+t55TE8qvw9T9348expd1V0q3xDAKLVvByiLXVH40yAaRINoEA2iQTSIBtEgGkSDaBANokH+p5D/ADcZffRGEm+zAAAAAElFTkSuQmCC";
+            const OLD_AVATAR_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+            function makeId() {
+                if (crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+                return `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            }
+
+            const DEFAULTS = {
+                id: 'draft-default',
+                photo: DEFAULT_AVATAR_URI,
+                photoFocus: 'object-top',
+                name: 'gadher.app',
+                memberId: '#012-2026-Z',
+                bio: 'Giving you a free platform to make your digital identity share to world!!',
+                status: 'ACTIVE • 2026',
+                theme: 'gold',
+                watermark: 'guilloche',
+                watermarkOpacity: 15,
+                socials: [
+                    { platform: 'whatsapp', url: 'https://wa.me/919876543210' },
+                    { platform: 'instagram', url: 'https://www.instagram.com/gadher.app/' },
+                    { platform: 'x', url: 'https://x.com' },
+                    { platform: 'linkedin', url: 'https://linkedin.com' }
+                ]
+            };
+
+            const safeStorage = {
+                get(key) {
+                    try { return localStorage.getItem(key); } catch (_) { return null; }
+                },
+                set(key, val) {
+                    try { localStorage.setItem(key, val); return true; } catch (_) { return false; }
+                },
+                remove(key) {
+                    try { localStorage.removeItem(key); } catch (_) {}
+                }
+            };
+
+            const els = {
+                card: document.getElementById('profileCard'),
+                tiltLayer: document.getElementById('cardTiltLayer'),
+                photo: document.getElementById('cardPhoto'),
+                name: document.getElementById('cardName'),
+                memberId: document.getElementById('cardMemberId'),
+                backMemberId: document.getElementById('cardBackMemberId'),
+                bio: document.getElementById('cardBio'),
+                status: document.getElementById('cardStatus'),
+                statusDot: document.getElementById('cardStatusDot'),
+                socials: document.getElementById('cardSocials'),
+                frontWm: document.getElementById('frontWatermarkPattern'),
+                backWm: document.getElementById('backWatermarkPattern')
+            };
+
+            const inputs = {
+                name: document.getElementById('nameInput'),
+                memberId: document.getElementById('memberIdInput'),
+                bio: document.getElementById('bioInput'),
+                status: document.getElementById('statusInput'),
+                photo: document.getElementById('photoInput'),
+                photoFocus: document.getElementById('photoFocusSelect'),
+                wmOpacity: document.getElementById('watermarkOpacityInput')
+            };
+
+            const viewOnlyBadge = document.getElementById('viewOnlyBadge');
+            const bottomNav = document.getElementById('bottomNav');
+            const navMyCardBtn = document.getElementById('navMyCardBtn');
+            const navWalletBtn = document.getElementById('navWalletBtn');
+            const navEditBtn = document.getElementById('navEditBtn');
+            const walletCountBadge = document.getElementById('walletCountBadge');
+
+            const themeToggleBtn = document.getElementById('themeToggleBtn');
+            const themeIconSun = document.getElementById('themeIconSun');
+            const themeIconMoon = document.getElementById('themeIconMoon');
+
+            const editDrawerBackdrop = document.getElementById('editDrawerBackdrop');
+            const editDrawer = document.getElementById('editDrawer');
+            const closeEditDrawerBtn = document.getElementById('closeEditDrawerBtn');
+            const resetDraftBtn = document.getElementById('resetDraftBtn');
+            const watermarkPresetGrid = document.getElementById('watermarkPresetGrid');
+            const wmOpacityVal = document.getElementById('watermarkOpacityValue');
+            const socialEditorList = document.getElementById('socialEditorList');
+            const addSocialBtn = document.getElementById('addSocialBtn');
+            const clearPhotoBtn = document.getElementById('clearPhotoBtn');
+
+            const walletPreviewBanner = document.getElementById('walletPreviewBanner');
+            const clonePreviewToDraftBtn = document.getElementById('clonePreviewToDraftBtn');
+            const exitWalletPreviewBtn = document.getElementById('exitWalletPreviewBtn');
+            const viewOnlyActions = document.getElementById('viewOnlyActions');
+            const saveToWalletBtn = document.getElementById('saveToWalletBtn');
+            const saveToWalletLabel = document.getElementById('saveToWalletLabel');
+            const createOwnBtn = document.getElementById('createOwnBtn');
+
+            const walletModal = document.getElementById('walletModal');
+            const closeWalletModalBtn = document.getElementById('closeWalletModalBtn');
+            const walletSearchInput = document.getElementById('walletSearchInput');
+            const walletListContainer = document.getElementById('walletListContainer');
+            const exportWalletBtn = document.getElementById('exportWalletBtn');
+            const importWalletInput = document.getElementById('importWalletInput');
+
+            const shareBtn = document.getElementById('shareBtn');
+            const shareModal = document.getElementById('shareModal');
+            const closeShareModalBtn = document.getElementById('closeShareModalBtn');
+            const shareLinkSizeBadge = document.getElementById('shareLinkSizeBadge');
+            const shareQrContainer = document.getElementById('shareQrContainer');
+            const shareUrlInput = document.getElementById('shareUrlInput');
+            const copyShareUrlBtn = document.getElementById('copyShareUrlBtn');
+
+            const safeUseBtn = document.getElementById('safeUseBtn');
+            const safeUseModal = document.getElementById('safeUseModal');
+            const closeSafeUseModalBtn = document.getElementById('closeSafeUseModalBtn');
+            const shareToast = document.getElementById('shareToast');
+
+            let state = structuredClone(DEFAULTS);
+            let isViewOnlyMode = false;
+            let isWalletPreviewMode = false;
+            let savedDraftBeforePreview = null;
+            let currentSharedCardData = null;
+            const modalFocusMap = new WeakMap();
+            let drawerFocusTrigger = null;
+            let toastTimer = null;
+            let isFlipped = false;
+            let flipAngle = 0;
+            let lastTheme = null;
+            const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            function showToast(msg) {
+                shareToast.textContent = msg;
+                shareToast.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => shareToast.classList.add('hidden'), 2400);
+            }
+
+            function isSafeImageSrc(src) {
+                if (typeof src !== 'string') return false;
+                const s = src.trim();
+                if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(s)) return true;
+                try {
+                    const u = new URL(s);
+                    return u.protocol === 'https:' || u.protocol === 'http:';
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            const HANDLE_BASES = {
+                instagram: 'https://instagram.com/',
+                x: 'https://x.com/',
+                linkedin: 'https://linkedin.com/in/',
+                youtube: 'https://youtube.com/@',
+                telegram: 'https://t.me/',
+                github: 'https://github.com/',
+                threads: 'https://threads.net/@',
+                snapchat: 'https://snapchat.com/add/'
+            };
+
+            function normalizeSocialUrl(url, platform) {
+                if (typeof url !== 'string') return '';
+                let u = url.trim();
+                if (!u || /[\u0000-\u001F\u007F]/.test(u)) return '';
+                if (/^(javascript|data|vbscript|file):/i.test(u)) return '';
+
+                // Phone / Call normalization -> tel:+digits
+                if (platform === 'phone' || /^tel:/i.test(u)) {
+                    const rawPhone = u.replace(/^tel:/i, '').trim();
+                    const digits = rawPhone.replace(/[^\d]/g, '');
+                    if (digits.length < 7 || digits.length > 15) return '';
+                    return rawPhone.startsWith('+') ? `tel:+${digits}` : `tel:${digits}`;
+                }
+
+                // WhatsApp phone number normalization -> https://wa.me/digits
+                if (platform === 'whatsapp' && !/^(https?:\/\/|wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)/i.test(u)) {
+                    const digits = u.replace(/[^\d]/g, '');
+                    if (digits.length >= 7 && digits.length <= 15 && /^[\d+\s().-]+$/.test(u)) {
+                        return `https://wa.me/${digits}`;
+                    }
+                }
+
+                // Plain username, e.g. "john.doe" -> "@john.doe"
+                if (HANDLE_BASES[platform] && /^[\w.-]+$/.test(u) && !/\.(com|net|org|me|gg|in)$/i.test(u)) {
+                    u = `@${u}`;
+                }
+
+                // @handle normalization
+                if (u.startsWith('@')) {
+                    const handle = u.slice(1);
+                    if (!HANDLE_BASES[platform] || !/^[\w.-]+$/.test(handle)) return '';
+                    u = HANDLE_BASES[platform] + handle;
+                }
+
+                if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(u)) return `mailto:${u}`;
+                if (/^mailto:/i.test(u)) {
+                    return /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(u) ? u : '';
+                }
+                if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) {
+                    u = `https://${u}`;
+                }
+                try {
+                    const parsed = new URL(u);
+                    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname.includes('.')) {
+                        return parsed.toString();
+                    }
+                    return '';
+                } catch (_) {
+                    return '';
+                }
+            }
+
+            function popSymbols() {
+                if (!motionOK()) return;
+                [...els.socials.children].forEach((chip, i) => chip.animate(
+                    [{ opacity: 0, transform: 'scale(.4)', offset: 0 }],
+                    { duration: 260, delay: 220 + i * 60, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }
+                ));
+            }
+
+            function setCardFlipped(flipped, direction) {
+                if (Boolean(flipped) !== isFlipped) {
+                    flipAngle += 180 * (direction || (flipped ? 1 : -1));
+                    els.card.style.setProperty('--flip', `${flipAngle}deg`);
+                    if (motionOK()) els.card.animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 520, easing: 'ease-in-out' });
+                    if (flipped) popSymbols();
+                }
+                isFlipped = Boolean(flipped);
+                els.card.classList.toggle('is-flipped', isFlipped);
+                els.card.setAttribute('aria-pressed', String(isFlipped));
+                // FIX: the hidden face must not be clickable or focusable
+                els.card.querySelector('.card-front').inert = isFlipped;
+                els.card.querySelector('.card-back').inert = !isFlipped;
+                // FIX: a tilted back face puts parts of the links behind the card
+                if (isFlipped) resetTilt();
+            }
+
+            function applyAppMode(mode) {
+                const isLight = mode === 'light';
+                document.body.classList.toggle('mode-light', isLight);
+                document.body.classList.toggle('mode-dark', !isLight);
+                themeIconSun.classList.toggle('hidden', !isLight);
+                themeIconMoon.classList.toggle('hidden', isLight);
+                safeStorage.set(APP_MODE_KEY, isLight ? 'light' : 'dark');
+                setActiveNav(
+                    !editDrawer.classList.contains('hidden') ? 'edit'
+                        : !walletModal.classList.contains('hidden') ? 'wallet' : 'card'
+                );
+            }
+
+            function setActiveNav(activeKey) {
+                const isLight = document.body.classList.contains('mode-light');
+                const items = [
+                    { key: 'card', btn: navMyCardBtn },
+                    { key: 'wallet', btn: navWalletBtn },
+                    { key: 'edit', btn: navEditBtn }
+                ];
+                items.forEach(({ key, btn }) => {
+                    const active = key === activeKey;
+                    btn.className = active
+                        ? `relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition ${
+                            isLight ? 'bg-amber-500/15 text-amber-800' : 'bg-amber-400/20 text-amber-300'
+                        }`
+                        : `relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium transition ${
+                            isLight ? 'text-slate-600 hover:bg-slate-900/5' : 'text-slate-300 hover:bg-white/5'
+                        }`;
+                });
+            }
+
+            function getFocusable(container) {
+                return Array.from(container.querySelectorAll(
+                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )).filter(el => el.offsetParent !== null);
+            }
+
+            function openModal(modalEl, triggerEl) {
+                modalFocusMap.set(modalEl, triggerEl || document.activeElement);
+                modalEl.classList.remove('hidden');
+                const focusables = getFocusable(modalEl);
+                if (focusables[0]) focusables[0].focus();
+            }
+
+            function closeModal(modalEl) {
+                if (modalEl.classList.contains('hidden')) return;
+                modalEl.classList.add('hidden');
+                const trigger = modalFocusMap.get(modalEl);
+                modalFocusMap.delete(modalEl);
+                if (trigger && typeof trigger.focus === 'function') {
+                    trigger.focus();
+                }
+            }
+
+            function applyTheme(themeKey) {
+                if (lastTheme && lastTheme !== themeKey && motionOK()) {
+                    els.card.querySelectorAll('.card-face').forEach(face =>
+                        face.animate([{ opacity: .35, offset: 0 }], { duration: 450, easing: 'ease-out' }));
+                }
+                lastTheme = themeKey;
+                const t = THEMES[themeKey] || THEMES.gold;
+                const root = document.documentElement;
+                Object.entries(t).forEach(([k, v]) => {
+                    if (k.startsWith('--')) root.style.setProperty(k, v);
+                });
+                document.querySelectorAll('.theme-btn').forEach(btn => {
+                    const active = btn.dataset.theme === themeKey;
+                    btn.classList.toggle('ring-2', active);
+                    btn.classList.toggle('ring-amber-400', active);
+                    btn.classList.toggle('scale-105', active);
+                });
+            }
+
+            function sanitizeCardObject(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                try {
+                    if (JSON.stringify(raw).length > 500000) return null;
+                } catch (_) {
+                    return null;
+                }
+                const themeKey = THEMES[raw.theme] ? raw.theme : DEFAULTS.theme;
+                const wmKey = WATERMARK_PRESETS[raw.watermark] ? raw.watermark : DEFAULTS.watermark;
+                const cleanSocials = Array.isArray(raw.socials)
+                    ? raw.socials.slice(0, 8).map(s => ({
+                        platform: PLATFORMS[s?.platform] ? s.platform : 'website',
+                        url: typeof s?.url === 'string' ? s.url.slice(0, 240) : ''
+                    }))
+                    : structuredClone(DEFAULTS.socials);
+
+                return {
+                    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.slice(0, 64) : makeId(),
+                    photo: isSafeImageSrc(raw.photo) ? raw.photo : DEFAULTS.photo,
+                    photoFocus: raw.photoFocus === 'object-center' ? 'object-center' : 'object-top',
+                    name: String(raw.name ?? DEFAULTS.name).slice(0, 40),
+                    memberId: String(raw.memberId ?? DEFAULTS.memberId).slice(0, 28),
+                    bio: String(raw.bio ?? DEFAULTS.bio).slice(0, 200),
+                    status: String(raw.status ?? DEFAULTS.status).slice(0, 36),
+                    theme: themeKey,
+                    watermark: wmKey,
+                    watermarkOpacity: Math.min(45, Math.max(5, Number(raw.watermarkOpacity) || 15)),
+                    socials: cleanSocials
+                };
+            }
+
+            function saveDraft() {
+                if (isViewOnlyMode || isWalletPreviewMode) return;
+                safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+            }
+
+            function loadDraft() {
+                const raw = safeStorage.get(STORAGE_KEY);
+                if (!raw) return;
+                try {
+                    const clean = sanitizeCardObject(JSON.parse(raw));
+                    if (clean) {
+                        // Swap old sample values in saved drafts; the user's own entries stay
+                        if (clean.photo === OLD_AVATAR_URI) clean.photo = DEFAULT_AVATAR_URI;
+                        if (clean.name === 'MAYA LIN') clean.name = DEFAULTS.name;
+                        if (clean.memberId === '#824-901-X') clean.memberId = DEFAULTS.memberId;
+                        if (clean.bio.startsWith('Dreamer, coffee lover')) clean.bio = DEFAULTS.bio;
+                        clean.socials.forEach(l => {
+                            if (l.platform === 'instagram' && /^https:\/\/instagram\.com\/?$/.test(l.url)) {
+                                l.url = 'https://www.instagram.com/gadher.app/';
+                            }
+                        });
+                        state = clean;
+                    }
+                } catch (_) {}
+            }
+
+            function getWallet() {
+                const raw = safeStorage.get(WALLET_KEY);
+                if (!raw) return [];
+                try {
+                    const arr = JSON.parse(raw);
+                    if (!Array.isArray(arr)) return [];
+                    return arr.map(sanitizeCardObject).filter(Boolean);
+                } catch (_) {
+                    return [];
+                }
+            }
+
+            function saveWallet(list) {
+                if (!safeStorage.set(WALLET_KEY, JSON.stringify(list))) {
+                    showToast('Wallet storage is full');
+                    return;
+                }
+                updateWalletCounts();
+            }
+
+            function updateWalletCounts() {
+                const count = getWallet().length;
+                walletCountBadge.textContent = String(count);
+                walletCountBadge.classList.toggle('hidden', count === 0);
+            }
+
+            function bytesToBase64Url(bytes) {
+                const chunks = [];
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+                }
+                return btoa(chunks.join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+
+            function base64UrlToBytes(b64) {
+                const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
+                const pad = norm.length % 4 ? '='.repeat(4 - (norm.length % 4)) : '';
+                const bin = atob(norm + pad);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return bytes;
+            }
+
+            function encodeBase64Utf8(str) {
+                return bytesToBase64Url(new TextEncoder().encode(str));
+            }
+
+            function decodeBase64Utf8(b64) {
+                return new TextDecoder().decode(base64UrlToBytes(b64));
+            }
+
+            async function compressJsonToBase64Url(jsonStr) {
+                if (typeof CompressionStream === 'undefined') {
+                    return { token: encodeBase64Utf8(jsonStr), compressed: false };
+                }
+                try {
+                    const stream = new Blob([jsonStr]).stream().pipeThrough(new CompressionStream('gzip'));
+                    const buf = await new Response(stream).arrayBuffer();
+                    return { token: bytesToBase64Url(new Uint8Array(buf)), compressed: true };
+                } catch (_) {
+                    return { token: encodeBase64Utf8(jsonStr), compressed: false };
+                }
+            }
+
+            async function decompressBase64UrlToJson(token, isGzip) {
+                if (!isGzip || typeof DecompressionStream === 'undefined') {
+                    return decodeBase64Utf8(token);
+                }
+                const bytes = base64UrlToBytes(token);
+                const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+                return await new Response(stream).text();
+            }
+
+            function packCardForUrl(card) {
+                const out = {};
+                if (card.name !== DEFAULTS.name) out.n = card.name;
+                if (card.memberId !== DEFAULTS.memberId) out.m = card.memberId;
+                if (card.bio !== DEFAULTS.bio) out.b = card.bio;
+                if (card.status !== DEFAULTS.status) out.st = card.status;
+                if (card.theme !== DEFAULTS.theme) out.t = card.theme;
+                if (card.watermark !== DEFAULTS.watermark) out.w = card.watermark;
+                if (card.watermarkOpacity !== DEFAULTS.watermarkOpacity) out.wo = card.watermarkOpacity;
+                if (card.photo && card.photo !== DEFAULTS.photo && isSafeImageSrc(card.photo)) out.p = card.photo;
+                if (card.photoFocus !== DEFAULTS.photoFocus) out.pf = card.photoFocus;
+                if (Array.isArray(card.socials)) {
+                    out.s = card.socials.map(x => [x.platform, x.url]);
+                }
+                return out;
+            }
+
+            // Same link gives the same id, so the wallet can spot duplicates
+            function stableId(str) {
+                let h = 2166136261;
+                for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+                return `s_${(h >>> 0).toString(36)}_${str.length}`;
+            }
+
+            function unpackCardFromUrl(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                if ('name' in raw || 'memberId' in raw) return sanitizeCardObject(raw);
+                return sanitizeCardObject({
+                    id: stableId(JSON.stringify(raw)),
+                    name: raw.n ?? DEFAULTS.name,
+                    memberId: raw.m ?? DEFAULTS.memberId,
+                    bio: raw.b ?? DEFAULTS.bio,
+                    status: raw.st ?? DEFAULTS.status,
+                    theme: raw.t ?? DEFAULTS.theme,
+                    watermark: raw.w ?? DEFAULTS.watermark,
+                    watermarkOpacity: raw.wo ?? DEFAULTS.watermarkOpacity,
+                    photo: raw.p ?? DEFAULTS.photo,
+                    photoFocus: raw.pf ?? DEFAULTS.photoFocus,
+                    socials: Array.isArray(raw.s) ? raw.s.map(([platform, url]) => ({ platform, url })) : DEFAULTS.socials
+                });
+            }
+
+            function compressImageFile(file, maxSize, quality, bgHex) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = reject;
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onerror = reject;
+                        img.onload = () => {
+                            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+                            const w = Math.max(1, Math.round(img.width * scale));
+                            const h = Math.max(1, Math.round(img.height * scale));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = bgHex || '#162235';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL('image/jpeg', quality));
+                        };
+                        img.src = String(reader.result || '');
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // Back-face social links & clickable buttons
+            function renderCardSocials() {
+                els.socials.innerHTML = '';
+                let rendered = 0;
+
+                (state.socials || []).forEach(item => {
+                    const safeUrl = normalizeSocialUrl(item?.url || '', item?.platform);
+                    const p = PLATFORMS[item.platform] || PLATFORMS.website;
+                    if (!safeUrl) {
+                        if (isViewOnlyMode || isWalletPreviewMode) return;
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'social-chip w-8 h-8 rounded-lg flex items-center justify-center';
+                        b.style.opacity = '0.4';
+                        b.title = `${p.label}: link not complete`;
+                        b.setAttribute('aria-label', b.title);
+                        b.innerHTML = p.svg;
+                        b.addEventListener('pointerdown', e => e.stopPropagation());
+                        b.addEventListener('keydown', e => e.stopPropagation());
+                        b.addEventListener('click', e => {
+                            e.stopPropagation();
+                            showToast(`Add your ${p.label} link in Edit → Links`);
+                        });
+                        els.socials.appendChild(b);
+                        rendered++;
+                        return;
+                    }
+
+                    const a = document.createElement('a');
+                    a.href = safeUrl;
+                    // Phones: open in the same tab (in-app browsers often block new tabs).
+                    // Computers: open in a new tab (except mailto:/tel:).
+                    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+                    if (!isTouch && !safeUrl.startsWith('mailto:') && !safeUrl.startsWith('tel:')) {
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                    }
+                    a.title = p.label;
+                    a.setAttribute('aria-label', p.label);
+                    a.className = 'social-chip w-8 h-8 rounded-lg flex items-center justify-center';
+                    a.innerHTML = p.svg;
+
+                    const stopFlip = (e) => e.stopPropagation();
+                    a.addEventListener('pointerdown', stopFlip);
+                    a.addEventListener('click', stopFlip);
+                    a.addEventListener('contextmenu', (e) => {
+                        if (isTouch) e.preventDefault();
+                    });
+
+                    els.socials.appendChild(a);
+                    rendered++;
+                });
+
+                els.socials.classList.toggle('many-links', rendered > 6);
+                els.socials.closest('.card-back').classList.toggle('compact', rendered > 6);
+
+                if (rendered === 0) {
+                    const hint = document.createElement('span');
+                    hint.className = 'text-[10px] opacity-70';
+                    hint.style.color = 'var(--card-muted)';
+                    hint.textContent = 'Add valid links in Edit → Links';
+                    els.socials.appendChild(hint);
+                }
+            }
+
+            function renderCard() {
+                els.photo.src = isSafeImageSrc(state.photo) ? state.photo : DEFAULTS.photo;
+                els.photo.className = `w-full h-full object-cover ${state.photoFocus === 'object-center' ? 'object-center' : 'object-top'}`;
+                els.name.textContent = state.name || 'YOUR NAME';
+                els.memberId.textContent = state.memberId || '';
+                els.backMemberId.textContent = state.memberId || '';
+                els.bio.textContent = state.bio || '';
+
+                const statusText = (state.status || '').trim();
+                els.status.textContent = statusText;
+                els.status.classList.toggle('hidden', !statusText);
+                els.statusDot.classList.toggle('hidden', !statusText);
+
+                const op = (Number(state.watermarkOpacity) || 15) / 100;
+                const wmKey = WATERMARK_PRESETS[state.watermark] ? state.watermark : 'none';
+                const accentColor = (THEMES[state.theme] || THEMES.gold)['--card-accent'] || '#f5d08a';
+                if (wmKey !== 'none') {
+                    const bgImg = WATERMARK_PRESETS[wmKey].css(accentColor);
+                    const bgSize = wmKey === 'dots' ? '14px 14px' : 'auto';
+                    [els.frontWm, els.backWm].forEach(el => {
+                        el.style.backgroundImage = bgImg;
+                        el.style.backgroundSize = bgSize;
+                        el.style.opacity = op;
+                        el.classList.remove('hidden');
+                    });
+                } else {
+                    [els.frontWm, els.backWm].forEach(el => {
+                        el.classList.add('hidden');
+                        el.style.backgroundImage = 'none';
+                    });
+                }
+
+                applyTheme(state.theme);
+                renderCardSocials();
+            }
+
+            function renderWatermarkPresetGrid() {
+                watermarkPresetGrid.innerHTML = '';
+                const current = WATERMARK_PRESETS[state.watermark] ? state.watermark : 'none';
+                Object.keys(WATERMARK_PRESETS).forEach(key => {
+                    const preset = WATERMARK_PRESETS[key];
+                    const active = key === current;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = preset.label;
+                    btn.className = `px-2 py-2 rounded-xl border text-[11px] font-medium transition truncate ${
+                        active
+                            ? 'bg-amber-400/20 border-amber-400 text-amber-300 ring-1 ring-amber-400'
+                            : 'app-input bg-slate-950/80 border-white/10 text-slate-300 hover:border-white/30'
+                    }`;
+                    btn.addEventListener('click', () => {
+                        state.watermark = key;
+                        renderWatermarkPresetGrid();
+                        renderCard();
+                        saveDraft();
+                    });
+                    watermarkPresetGrid.appendChild(btn);
+                });
+            }
+
+            function renderSocialEditor() {
+                socialEditorList.innerHTML = '';
+                (state.socials || []).forEach((item, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center gap-2';
+
+                    const sel = document.createElement('select');
+                    sel.className = 'app-input px-2.5 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-xs focus:outline-none max-w-[116px] shrink-0';
+                    Object.keys(PLATFORMS).forEach(key => {
+                        const opt = document.createElement('option');
+                        opt.value = key;
+                        opt.textContent = PLATFORMS[key].label;
+                        opt.selected = key === item.platform;
+                        sel.appendChild(opt);
+                    });
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = item.url || '';
+                    const updatePlaceholder = () => {
+                        input.placeholder = (PLATFORMS[sel.value] && PLATFORMS[sel.value].placeholder) || 'https://...';
+                    };
+                    const setValidityStyle = () => {
+                        const isValid = !input.value.trim() || Boolean(normalizeSocialUrl(input.value, sel.value));
+                        input.className = `app-input flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950/80 border text-xs focus:outline-none ${
+                            isValid ? 'border-white/10 focus:border-amber-400' : 'border-rose-400/70 focus:border-rose-400'
+                        }`;
+                    };
+                    updatePlaceholder();
+                    setValidityStyle();
+
+                    sel.addEventListener('change', () => {
+                        state.socials[idx].platform = sel.value;
+                        updatePlaceholder();
+                        setValidityStyle();
+                        renderCardSocials();
+                        saveDraft();
+                    });
+
+                    input.addEventListener('input', () => {
+                        state.socials[idx].url = input.value;
+                        setValidityStyle();
+                        renderCardSocials();
+                        saveDraft();
+                    });
+                    input.addEventListener('blur', () => {
+                        const normalized = normalizeSocialUrl(input.value, sel.value);
+                        if (normalized) {
+                            state.socials[idx].url = normalized;
+                            input.value = normalized;
+                            setValidityStyle();
+                            renderCardSocials();
+                            saveDraft();
+                        }
+                    });
+
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.textContent = '✕';
+                    del.setAttribute('aria-label', 'Remove social link');
+                    del.className = 'app-icon-btn w-8 h-8 shrink-0 rounded-xl bg-white/5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 text-xs';
+                    del.addEventListener('click', () => {
+                        state.socials.splice(idx, 1);
+                        renderSocialEditor();
+                        renderCardSocials();
+                        saveDraft();
+                    });
+
+                    row.append(sel, input, del);
+                    socialEditorList.appendChild(row);
+                });
+            }
+
+            function syncInputsFromState() {
+                inputs.name.value = state.name || '';
+                inputs.memberId.value = state.memberId || '';
+                inputs.bio.value = state.bio || '';
+                inputs.status.value = state.status || '';
+                inputs.photoFocus.value = state.photoFocus === 'object-center' ? 'object-center' : 'object-top';
+                inputs.wmOpacity.value = state.watermarkOpacity || 15;
+                wmOpacityVal.textContent = `${state.watermarkOpacity || 15}%`;
+                renderWatermarkPresetGrid();
+                renderSocialEditor();
+            }
+
+            function renderWalletList() {
+                const q = walletSearchInput.value.trim().toLowerCase();
+                const wallet = getWallet();
+                const filtered = wallet.filter(c =>
+                    !q || c.name.toLowerCase().includes(q) || c.memberId.toLowerCase().includes(q)
+                );
+
+                walletListContainer.innerHTML = '';
+                if (!filtered.length) {
+                    const p = document.createElement('p');
+                    p.className = 'text-xs app-muted text-slate-400 text-center py-6';
+                    p.textContent = wallet.length
+                        ? 'No matching cards found.'
+                        : 'Your wallet is empty. Save a shared card link to collect it here.';
+                    walletListContainer.appendChild(p);
+                    return;
+                }
+
+                filtered.forEach(card => {
+                    const swatch = (THEMES[card.theme] || THEMES.gold).swatch;
+                    const safePhoto = isSafeImageSrc(card.photo) ? card.photo : DEFAULTS.photo;
+
+                    const row = document.createElement('div');
+                    row.className = 'app-input flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-950/70 border border-white/10';
+
+                    const left = document.createElement('div');
+                    left.className = 'flex items-center gap-3 min-w-0';
+
+                    const avatarWrap = document.createElement('div');
+                    avatarWrap.className = 'w-10 h-10 rounded-xl overflow-hidden shrink-0 border';
+                    avatarWrap.style.borderColor = swatch;
+
+                    const img = document.createElement('img');
+                    img.src = safePhoto;
+                    img.alt = '';
+                    img.decoding = 'async';
+                    img.className = 'w-full h-full object-cover object-top';
+                    avatarWrap.appendChild(img);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'min-w-0';
+
+                    const nameEl = document.createElement('div');
+                    nameEl.className = 'text-sm font-semibold truncate';
+                    nameEl.textContent = card.name;
+
+                    const idEl = document.createElement('div');
+                    idEl.className = 'text-[11px] font-mono app-muted text-slate-400 truncate';
+                    idEl.textContent = card.memberId;
+
+                    meta.append(nameEl, idEl);
+                    left.append(avatarWrap, meta);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                    const openBtn = document.createElement('button');
+                    openBtn.type = 'button';
+                    openBtn.textContent = 'Open';
+                    openBtn.className = 'px-3 py-1.5 rounded-lg bg-amber-400/15 text-amber-300 text-xs font-semibold hover:bg-amber-400/25';
+                    openBtn.addEventListener('click', () => {
+                        if (!isWalletPreviewMode) savedDraftBeforePreview = structuredClone(state);
+                        state = structuredClone(card);
+                        isWalletPreviewMode = true;
+                        setCardFlipped(false);
+                        walletPreviewBanner.classList.remove('hidden');
+                        closeModal(walletModal);
+                        setActiveNav('card');
+                        renderCard();
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.textContent = '✕';
+                    delBtn.setAttribute('aria-label', `Remove ${card.name} from wallet`);
+                    delBtn.className = 'app-icon-btn px-2.5 py-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-rose-400 text-xs';
+                    delBtn.addEventListener('click', () => {
+                        const next = getWallet().filter(x => x.id !== card.id);
+                        saveWallet(next);
+                        renderWalletList();
+                        showToast('Removed from Wallet');
+                    });
+
+                    actions.append(openBtn, delBtn);
+                    row.append(left, actions);
+                    walletListContainer.appendChild(row);
+                });
+            }
+
+            // 3D Flip + Decoupled Tilt & Specular Shine
+            let tiltRafId = null;
+            let pendingTiltX = 0;
+            let pendingTiltY = 0;
+            let pendingShineX = 20;
+            let pendingShineY = 20;
+
+            function toggleCardFlip() {
+                setCardFlipped(!isFlipped);
+            }
+
+            els.card.addEventListener('click', (e) => {
+                if (e.target.closest('a, button, input, label, select')) return;
+                toggleCardFlip();
+            });
+            els.card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    if (e.target && e.target.closest('a')) return;
+                    e.preventDefault();
+                    toggleCardFlip();
+                }
+            });
+
+            const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!prefersReducedMotion && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                els.card.addEventListener('pointermove', (e) => {
+                    if (e.pointerType !== 'mouse' || isFlipped) return;
+                    const rect = els.card.getBoundingClientRect();
+                    const rx = (e.clientX - rect.left) / rect.width;
+                    const ry = (e.clientY - rect.top) / rect.height;
+                    pendingTiltY = (rx - 0.5) * 12;
+                    pendingTiltX = -(ry - 0.5) * 10;
+                    pendingShineX = Math.round(rx * 100);
+                    pendingShineY = Math.round(ry * 100);
+                    if (!tiltRafId) {
+                        tiltRafId = requestAnimationFrame(() => {
+                            tiltRafId = null;
+                            els.tiltLayer.classList.add('is-tilting');
+                            els.tiltLayer.style.transform = `rotateY(${pendingTiltY}deg) rotateX(${pendingTiltX}deg)`;
+                            document.documentElement.style.setProperty('--shine-x', `${pendingShineX}%`);
+                            document.documentElement.style.setProperty('--shine-y', `${pendingShineY}%`);
+                        });
+                    }
+                });
+                els.card.addEventListener('pointerleave', resetTilt);
+            }
+
+            function resetTilt() {
+                if (tiltRafId) {
+                    cancelAnimationFrame(tiltRafId);
+                    tiltRafId = null;
+                }
+                els.tiltLayer.classList.remove('is-tilting');
+                els.tiltLayer.style.transform = '';
+                document.documentElement.style.setProperty('--shine-x', '20%');
+                document.documentElement.style.setProperty('--shine-y', '20%');
+            }
+
+            function openEditDrawer() {
+                if (isWalletPreviewMode) {
+                    showToast('Exit preview or clone to edit');
+                    return;
+                }
+                drawerFocusTrigger = navEditBtn;
+                syncInputsFromState();
+                setActiveNav('edit');
+                editDrawerBackdrop.classList.remove('hidden');
+                editDrawer.classList.remove('hidden');
+            }
+            function closeEditDrawer() {
+                if (editDrawer.classList.contains('hidden')) return;
+                editDrawerBackdrop.classList.add('hidden');
+                editDrawer.classList.add('hidden');
+                setActiveNav(walletModal.classList.contains('hidden') ? 'card' : 'wallet');
+                if (drawerFocusTrigger && typeof drawerFocusTrigger.focus === 'function') {
+                    drawerFocusTrigger.focus();
+                    drawerFocusTrigger = null;
+                }
+            }
+
+            resetDraftBtn.addEventListener('click', () => {
+                state = structuredClone(DEFAULTS);
+                state.id = makeId();
+                setCardFlipped(false);
+                syncInputsFromState();
+                renderCard();
+                saveDraft();
+                showToast('Draft reset');
+            });
+
+            navEditBtn.addEventListener('click', openEditDrawer);
+            closeEditDrawerBtn.addEventListener('click', closeEditDrawer);
+            editDrawerBackdrop.addEventListener('click', closeEditDrawer);
+
+            navMyCardBtn.addEventListener('click', () => {
+                closeEditDrawer();
+                closeModal(walletModal);
+                setActiveNav('card');
+                if (isWalletPreviewMode && savedDraftBeforePreview) {
+                    state = savedDraftBeforePreview;
+                    savedDraftBeforePreview = null;
+                    isWalletPreviewMode = false;
+                    setCardFlipped(false);
+                    walletPreviewBanner.classList.add('hidden');
+                    renderCard();
+                }
+            });
+
+            clonePreviewToDraftBtn.addEventListener('click', () => {
+                state = structuredClone(state);
+                state.id = makeId();
+                savedDraftBeforePreview = null;
+                isWalletPreviewMode = false;
+                walletPreviewBanner.classList.add('hidden');
+                saveDraft();
+                syncInputsFromState();
+                showToast('Cloned to your draft');
+            });
+
+            exitWalletPreviewBtn.addEventListener('click', () => {
+                if (savedDraftBeforePreview) state = savedDraftBeforePreview;
+                savedDraftBeforePreview = null;
+                isWalletPreviewMode = false;
+                setCardFlipped(false);
+                walletPreviewBanner.classList.add('hidden');
+                renderCard();
+            });
+
+            document.querySelectorAll('.drawer-tab').forEach(tabBtn => {
+                tabBtn.addEventListener('click', () => {
+                    const target = tabBtn.dataset.tab;
+                    document.querySelectorAll('.drawer-tab').forEach(b => {
+                        const isSel = b === tabBtn;
+                        b.classList.toggle('tab-active', isSel);
+                        b.setAttribute('aria-selected', String(isSel));
+                    });
+                    ['info', 'look', 'links'].forEach(key => {
+                        document.getElementById(`tabPanel-${key}`).classList.toggle('hidden', key !== target);
+                    });
+                });
+            });
+
+            inputs.name.addEventListener('input', () => { state.name = inputs.name.value; renderCard(); saveDraft(); });
+            inputs.memberId.addEventListener('input', () => { state.memberId = inputs.memberId.value; renderCard(); saveDraft(); });
+            inputs.bio.addEventListener('input', () => { state.bio = inputs.bio.value; renderCard(); saveDraft(); });
+            inputs.status.addEventListener('input', () => { state.status = inputs.status.value; renderCard(); saveDraft(); });
+            inputs.photoFocus.addEventListener('change', () => { state.photoFocus = inputs.photoFocus.value; renderCard(); saveDraft(); });
+            inputs.wmOpacity.addEventListener('input', () => {
+                state.watermarkOpacity = Number(inputs.wmOpacity.value);
+                wmOpacityVal.textContent = `${state.watermarkOpacity}%`;
+                renderCard();
+                saveDraft();
+            });
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.theme = btn.dataset.theme;
+                    renderCard();
+                    saveDraft();
+                });
+            });
+
+            inputs.photo.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const bgHex = (THEMES[state.theme] || THEMES.gold).photoBg;
+                    state.photo = await compressImageFile(file, 170, 0.62, bgHex);
+                    renderCard();
+                    saveDraft();
+                } catch (_) {
+                    showToast('Could not load photo');
+                }
+                inputs.photo.value = '';
+            });
+            clearPhotoBtn.addEventListener('click', () => {
+                state.photo = DEFAULTS.photo;
+                state.photoFocus = DEFAULTS.photoFocus;
+                inputs.photo.value = '';
+                inputs.photoFocus.value = DEFAULTS.photoFocus;
+                renderCard();
+                saveDraft();
+            });
+
+            addSocialBtn.addEventListener('click', () => {
+                if ((state.socials || []).length >= 8) {
+                    showToast('Maximum 8 links allowed');
+                    return;
+                }
+                state.socials.push({ platform: 'whatsapp', url: '' });
+                renderSocialEditor();
+                renderCardSocials();
+                setCardFlipped(true);
+                const added = els.socials.lastElementChild;
+                if (added && motionOK()) {
+                    added.animate(
+                        [{ boxShadow: '0 0 0 0 rgba(251,191,36,.9)' }, { boxShadow: '0 0 0 12px rgba(251,191,36,0)' }],
+                        { duration: 800, delay: 550 });
+                }
+                saveDraft();
+            });
+
+            themeToggleBtn.addEventListener('click', () => {
+                const isCurrentlyLight = document.body.classList.contains('mode-light');
+                applyAppMode(isCurrentlyLight ? 'dark' : 'light');
+            });
+
+            navWalletBtn.addEventListener('click', () => {
+                closeEditDrawer();
+                renderWalletList();
+                setActiveNav('wallet');
+                openModal(walletModal, navWalletBtn);
+            });
+            closeWalletModalBtn.addEventListener('click', () => {
+                closeModal(walletModal);
+                setActiveNav('card');
+            });
+            walletModal.addEventListener('click', (e) => {
+                if (e.target === walletModal) {
+                    closeModal(walletModal);
+                    setActiveNav('card');
+                }
+            });
+            walletSearchInput.addEventListener('input', renderWalletList);
+
+            exportWalletBtn.addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(getWallet(), null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'gadher-wallet-backup.json';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Wallet exported');
+            });
+
+            importWalletInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result || '[]'));
+                        if (!Array.isArray(parsed)) throw new Error('Invalid');
+                        const existing = getWallet();
+                        const seenIds = new Set(existing.map(c => c.id));
+                        let added = 0;
+                        parsed.forEach(item => {
+                            const clean = sanitizeCardObject(item);
+                            if (clean && !seenIds.has(clean.id)) {
+                                existing.push(clean);
+                                seenIds.add(clean.id);
+                                added++;
+                            }
+                        });
+                        saveWallet(existing);
+                        renderWalletList();
+                        showToast(`Imported ${added} card(s)`);
+                    } catch (_) {
+                        showToast('Invalid backup file');
+                    }
+                    importWalletInput.value = '';
+                };
+                reader.readAsText(file);
+            });
+
+            shareBtn.addEventListener('click', async () => {
+                const packedJson = JSON.stringify(packCardForUrl(state));
+                const baseUrl = window.location.href.split('#')[0].split('?')[0];
+                let shareUrl = '';
+                let isShort = false;
+                try {
+                    const res = await fetch('/api/card', { method: 'POST', body: packedJson });
+                    if (!res.ok) throw new Error('Save failed');
+                    const { id } = await res.json();
+                    if (!id) throw new Error('No id');
+                    shareUrl = `${baseUrl}#s=${id}`;
+                    isShort = true;
+                } catch (_) {
+                    const { token, compressed } = await compressJsonToBase64Url(packedJson);
+                    shareUrl = `${baseUrl}#v=${compressed ? '2' : '2r'}&c=${token}`;
+                }
+                const len = shareUrl.length;
+
+                shareUrlInput.value = shareUrl;
+                shareLinkSizeBadge.textContent = isShort
+                    ? `Short link (${len} chars)`
+                    : `Long link (${len} chars, may get cut in chat)`;
+
+                shareQrContainer.innerHTML = '';
+                const note = document.createElement('p');
+                note.className = 'text-xs app-muted text-slate-400 py-3 px-4 rounded-xl border border-white/10';
+                note.textContent = isShort
+                    ? 'Card saved online. Copy the link above to share.'
+                    : 'Could not create a short link. Check your internet and the Cloudflare setup.';
+                shareQrContainer.appendChild(note);
+
+                // A link made from a local file or preview only works on this device
+                const isOnline = /^https?:$/.test(window.location.protocol)
+                    && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+                copyShareUrlBtn.disabled = !isOnline;
+                copyShareUrlBtn.style.opacity = isOnline ? '' : '0.4';
+                if (!isOnline) {
+                    shareUrlInput.value = '';
+                    shareLinkSizeBadge.textContent = 'No shareable link yet';
+                    note.textContent = 'This card is opened from a file or preview, so its link would not work for others. Put the page online (https://), open it there, then tap Share.';
+                }
+
+                openModal(shareModal, shareBtn);
+                if (isWalletPreviewMode) showToast('Sharing saved card');
+            });
+
+            closeShareModalBtn.addEventListener('click', () => closeModal(shareModal));
+            shareModal.addEventListener('click', (e) => {
+                if (e.target === shareModal) closeModal(shareModal);
+            });
+            copyShareUrlBtn.addEventListener('click', async () => {
+                const text = shareUrlInput.value;
+                const markCopied = () => {
+                    copyShareUrlBtn.textContent = 'Copied ✓';
+                    setTimeout(() => { copyShareUrlBtn.textContent = 'Copy'; }, 1600);
+                    showToast('Share link copied!');
+                };
+                try {
+                    if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(text);
+                        markCopied();
+                        return;
+                    }
+                } catch (_) {}
+                shareUrlInput.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) {}
+                if (ok) markCopied();
+                else showToast('Copy failed. Select the link and copy it.');
+            });
+
+            safeUseBtn.addEventListener('click', () => openModal(safeUseModal, safeUseBtn));
+            closeSafeUseModalBtn.addEventListener('click', () => closeModal(safeUseModal));
+            safeUseModal.addEventListener('click', (e) => {
+                if (e.target === safeUseModal) closeModal(safeUseModal);
+            });
+
+            saveToWalletBtn.addEventListener('click', () => {
+                if (!currentSharedCardData) return;
+                const wallet = getWallet();
+                if (!wallet.some(x => x.id === currentSharedCardData.id)) {
+                    wallet.unshift(currentSharedCardData);
+                    saveWallet(wallet);
+                }
+                saveToWalletLabel.textContent = 'Saved in Wallet';
+                showToast('Saved to My Wallet');
+            });
+
+            createOwnBtn.addEventListener('click', () => {
+                const baseUrl = window.location.href.split('#')[0].split('?')[0];
+                window.location.href = baseUrl;
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeEditDrawer();
+                    closeModal(walletModal);
+                    closeModal(shareModal);
+                    closeModal(safeUseModal);
+                    setActiveNav('card');
+                    return;
+                }
+                if (e.key === 'Tab') {
+                    const openMod = [walletModal, shareModal, safeUseModal].find(m => !m.classList.contains('hidden'));
+                    if (!openMod) return;
+                    const focusables = getFocusable(openMod);
+                    if (!focusables.length) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            });
+
+            async function init() {
+                applyAppMode(safeStorage.get(APP_MODE_KEY) || 'dark');
+                updateWalletCounts();
+
+                const searchParams = new URLSearchParams(window.location.search);
+                const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+                const compactToken = hashParams.get('c');
+                const compactVersion = hashParams.get('v');
+                const cardEncoded = hashParams.get('card') || searchParams.get('card');
+
+                let sharedCard = null;
+                const shortId = hashParams.get('s');
+                if (shortId) {
+                    try {
+                        const res = await fetch(`/api/card?id=${encodeURIComponent(shortId)}`);
+                        if (!res.ok) throw new Error('Not found');
+                        sharedCard = unpackCardFromUrl(await res.json());
+                    } catch (_) {
+                        showToast('Could not open this card link');
+                    }
+                } else if (compactToken && (compactVersion === '2' || compactVersion === '2r')) {
+                    try {
+                        const jsonStr = await decompressBase64UrlToJson(compactToken, compactVersion === '2');
+                        sharedCard = unpackCardFromUrl(JSON.parse(jsonStr));
+                    } catch (_) {
+                        showToast('Could not read compressed card link');
+                    }
+                } else if (cardEncoded) {
+                    try {
+                        sharedCard = unpackCardFromUrl(JSON.parse(decodeBase64Utf8(cardEncoded)));
+                    } catch (_) {
+                        showToast('Could not read shared card link');
+                    }
+                }
+
+                if (sharedCard) {
+                    state = sharedCard;
+                    currentSharedCardData = structuredClone(state);
+                    isViewOnlyMode = true;
+                    viewOnlyBadge.classList.remove('hidden');
+                    bottomNav.classList.add('hidden');
+                    viewOnlyActions.classList.remove('hidden');
+                    if (getWallet().some(x => x.id === currentSharedCardData.id)) {
+                        saveToWalletLabel.textContent = 'Saved in Wallet';
+                    }
+                    renderCard();
+                    return;
+                }
+
+                loadDraft();
+
+                syncInputsFromState();
+                setActiveNav('card');
+                renderCard();
+            }
+
+            window.addEventListener('hashchange', () => window.location.reload());
+            // Lets :active press feedback work on iPhone
+            document.addEventListener('touchstart', () => {}, { passive: true });
+
+            // Swipe to flip, turning the same way as the finger
+            const stage = els.card.parentElement;
+            let swipeStart = null;
+            let swiped = false;
+            els.card.addEventListener('pointerdown', e => {
+                swiped = false;
+                swipeStart = { x: e.clientX, y: e.clientY };
+            });
+            els.card.addEventListener('pointercancel', () => { swipeStart = null; });
+            els.card.addEventListener('pointerup', e => {
+                if (!swipeStart) return;
+                const dx = e.clientX - swipeStart.x;
+                const dy = e.clientY - swipeStart.y;
+                swipeStart = null;
+                if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+                swiped = true;
+                setCardFlipped(!isFlipped, Math.sign(dx));
+            });
+            // Stop the click after a mouse swipe from flipping the card back
+            stage.addEventListener('click', e => {
+                if (swiped) { e.stopPropagation(); swiped = false; }
+            }, true);
+
+            // Save to Wallet: a mini card flies to the Wallet button
+            let walletCount = 0;
+            const saveBtn = document.getElementById('saveToWalletBtn');
+            document.addEventListener('click', () => { walletCount = getWallet().length; }, true);
+            saveBtn.addEventListener('click', () => {
+                if (getWallet().length <= walletCount || !motionOK()) return;
+                const from = els.card.getBoundingClientRect();
+                const to = navWalletBtn.getBoundingClientRect();
+                const x = to.width ? to.left + to.width / 2 : window.innerWidth / 2;
+                const y = to.width ? to.top + to.height / 2 : window.innerHeight;
+                const mini = document.createElement('div');
+                mini.style.cssText = `position:fixed;z-index:60;pointer-events:none;border-radius:12px;background:linear-gradient(135deg,#f5d08a,#b7862f);left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
+                document.body.appendChild(mini);
+                const move = `translate(${x - from.left - from.width / 2}px, ${y - from.top - from.height / 2}px) scale(.08)`;
+                mini.animate([{ transform: 'none', opacity: .85 }, { transform: move, opacity: .2 }],
+                    { duration: 650, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => mini.remove();
+            });
+
+            setCardFlipped(false);
+            init();
+        })();
+    </script>
+</body>
+</html>

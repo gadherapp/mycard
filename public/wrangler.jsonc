@@ -1,9 +1,0 @@
-{
-  "name": "mycard",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-29",
-  "assets": { "directory": "./public", "binding": "ASSETS" },
-  "kv_namespaces": [
-    { "binding": "CARDS", "id": "ac2a00eac5414baab52903765a26056b" }
-  ]
-}

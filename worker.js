@@ -40,4 +40,3 @@ export default {
     return json({ error: 'Method not allowed' }, 405);
   }
 };
-
